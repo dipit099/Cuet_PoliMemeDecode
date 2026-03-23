@@ -1,0 +1,1542 @@
+% ============================================================================
+% POLIMEMEDECODE: Final Presentation - DETAILED VERSION
+% CUET CSE FEST 2025 - National Datathon
+% Team HackFleet
+% ============================================================================
+\documentclass[10pt,aspectratio=169]{beamer}
+
+% ============================================================================
+% PACKAGES
+% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{fontawesome5}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{caption}
+
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes,arrows,positioning,calc,fit,backgrounds,shadows,decorations.pathreplacing}
+
+% ============================================================================
+% THEME & COLORS
+% ============================================================================
+\usetheme{Madrid}
+\usecolortheme{whale}
+
+% Custom Colors
+\definecolor{qwenpurple}{RGB}{123, 31, 162}
+\definecolor{gaborange}{RGB}{255, 152, 0}
+\definecolor{successgreen}{RGB}{46, 125, 50}
+\definecolor{kaggleblue}{RGB}{32, 190, 255}
+\definecolor{deepblue}{RGB}{13, 71, 161}
+\definecolor{lightgray}{RGB}{245, 245, 245}
+\definecolor{warningred}{RGB}{211, 47, 47}
+\definecolor{politicalred}{RGB}{198, 40, 40}
+\definecolor{nonpoliticalblue}{RGB}{25, 118, 210}
+
+\setbeamercolor{frametitle}{bg=deepblue,fg=white}
+\setbeamercolor{title}{fg=deepblue}
+\setbeamercolor{block title}{bg=deepblue,fg=white}
+\setbeamercolor{block body}{bg=lightgray}
+\setbeamercolor{block title alerted}{bg=warningred,fg=white}
+\setbeamercolor{block title example}{bg=successgreen,fg=white}
+
+% ============================================================================
+% TITLE PAGE
+% ============================================================================
+\title[PoliMemeDecode]{\textbf{PoliMemeDecode}}
+\subtitle{VLM-Based Bengali Political Meme Classification}
+\author{\textbf{Team: HackFleet}}
+\institute{CUET CSE FEST 2025 -- National Datathon}
+\date{December 2025}
+
+% ============================================================================
+% DOCUMENT BEGIN
+% ============================================================================
+\begin{document}
+
+% ----------------------------------------------------------------------------
+% TITLE SLIDE
+% ----------------------------------------------------------------------------
+\begin{frame}[plain]
+    \titlepage
+    \begin{center}
+        \vspace{-0.3cm}
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=successgreen!20, inner sep=6pt] {
+                \small\textbf{Public F1 = 0.9469 | Private F1 = 0.8570}
+            };
+        \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% TABLE OF CONTENTS
+% ----------------------------------------------------------------------------
+\begin{frame}{Outline}
+    \small
+    \tableofcontents
+\end{frame}
+
+% ============================================================================
+% SECTION 1: PROBLEM OVERVIEW
+% ============================================================================
+\section{Problem Overview}
+
+\begin{frame}{The Challenge}
+    \begin{center}
+        \Large\textbf{PoliMemeDecode: Bengali Political Meme Classification}
+    \end{center}
+
+    \vspace{0.5cm}
+    \begin{block}{Task Definition}
+        Binary classification of Bengali memes into:
+        \begin{itemize}
+            \item \textcolor{politicalred}{\textbf{Political}} -- Memes with political messaging, satire, or commentary
+            \item \textcolor{nonpoliticalblue}{\textbf{NonPolitical}} -- General humor memes without political context
+        \end{itemize}
+    \end{block}
+
+    \vspace{0.3cm}
+    \begin{block}{Evaluation Metric}
+        \centering
+        \textbf{Macro F1 Score} = $\frac{F1_{Political} + F1_{NonPolitical}}{2}$
+    \end{block}
+\end{frame}
+
+\begin{frame}{Dataset Statistics}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Data Split}
+                \centering
+                \begin{tabular}{lcc}
+                    \toprule
+                    \textbf{Split} & \textbf{Images} & \textbf{Purpose} \\
+                    \midrule
+                    Training & 2,860 & Model development \\
+                    Testing & 330 & Final evaluation \\
+                    \bottomrule
+                \end{tabular}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Resource Constraint}
+                \centering
+                \includegraphics[height=0.8cm]{images/kaggle.png}
+
+                \vspace{0.2cm}
+                \textbf{Free Kaggle GPUs Only}
+                \begin{itemize}
+                    \item 2$\times$ NVIDIA T4
+                    \item 16GB VRAM each
+                    \item 12-hour runtime limit
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Key Challenges}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{1. Distribution Shift}
+                Test set contains visually different memes from training set
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{block}{2. Cultural Context}
+                Requires deep understanding of Bangladeshi political landscape
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{3. Bengali Text}
+                OCR and text understanding in Bengali script with meme fonts
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{block}{4. Subtle Satire}
+                Political commentary often hidden in humor and cultural references
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Sample Memes: Political}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[height=5.5cm,keepaspectratio]{images/sample_political.jpg}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{block}{\textcolor{politicalred}{Political Meme}}
+                \textbf{Characteristics:}
+                \begin{itemize}
+                    \item Contains political figures
+                    \item References political parties
+                    \item Political satire/commentary
+                    \item Election-related content
+                    \item Government criticism
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Sample Memes: NonPolitical}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[height=5.5cm,keepaspectratio]{images/sample_nonpolitical.jpg}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{block}{\textcolor{nonpoliticalblue}{NonPolitical Meme}}
+                \textbf{Characteristics:}
+                \begin{itemize}
+                    \item General humor
+                    \item Social observations
+                    \item Relationship jokes
+                    \item Pop culture references
+                    \item No political context
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Different Detection Scenarios}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[height=4.2cm,keepaspectratio]{test0022.jpg}\\
+            \vspace{0.1cm}
+            \begin{exampleblock}{\textcolor{politicalred}{test0022: Text-Based}}
+                \textbf{Political via Humor/Tone:}
+                \begin{itemize}
+                    \item No visible faces
+                    \item No party symbols
+                    \item Detected by Bengali text satire
+                    \item VLM understands context
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[height=4.2cm,keepaspectratio]{test0049.jpg}\\
+            \vspace{0.1cm}
+            \begin{exampleblock}{\textcolor{politicalred}{test0049: Face-Based}}
+                \textbf{Political via Leader Detection:}
+                \begin{itemize}
+                    \item Political leader faces detected
+                    \item FaceNet + Database match
+                    \item Hints injected to VLM
+                    \item Identity confirms politics
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+    \vspace{0.2cm}
+    \begin{block}{Key Insight}
+        \centering
+        Different memes require \textbf{different detection strategies} -- our multi-modal approach handles both!
+    \end{block}
+\end{frame}
+
+% ============================================================================
+% SECTION 2: FAILED APPROACHES
+% ============================================================================
+\section{Failed Approaches}
+
+\begin{frame}{Our Journey: From Failure to Success}
+    \begin{center}
+        \begin{tikzpicture}[
+            box/.style={draw, rounded corners, minimum width=2.5cm, minimum height=1cm, align=center, font=\small},
+            arrow/.style={->, thick, >=stealth}
+        ]
+            \node[box, fill=warningred!30] (a1) at (0,0) {CLIP + MuRIL\\F1 = 0.71};
+            \node[box, fill=warningred!30] (a2) at (4,0) {RAG + FAISS\\Failed};
+            \node[box, fill=warningred!30] (a3) at (8,0) {Llama-3.2\\Blocked 60\%};
+            \node[box, fill=successgreen!30] (a4) at (12,0) {Qwen3-VL\\F1 = 0.947};
+
+            \draw[arrow] (a1) -- (a2);
+            \draw[arrow] (a2) -- (a3);
+            \draw[arrow] (a3) -- (a4);
+
+            \node[below=0.3cm of a1, text=warningred, font=\small] {OCR Failed};
+            \node[below=0.3cm of a2, text=warningred, font=\small] {Distribution Shift};
+            \node[below=0.3cm of a3, text=warningred, font=\small] {Safety Filters};
+            \node[below=0.3cm of a4, text=successgreen, font=\small] {Success!};
+        \end{tikzpicture}
+    \end{center}
+
+    \vspace{0.5cm}
+    \begin{block}{Key Learning}
+        Each failure taught us valuable lessons that led to our final winning approach
+    \end{block}
+\end{frame}
+
+% --- FAILED APPROACH 1: CLIP + MuRIL ---
+\begin{frame}{Failed Approach 1: CLIP + MuRIL + EasyOCR}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \begin{block}{Architecture: Multimodal Attentive Fusion (MAF)}
+                \textbf{Components:}
+                \begin{itemize}
+                    \item \textbf{Vision:} CLIP-Large (\texttt{openai/clip-vit-large-patch14})
+                    \item \textbf{Text:} MuRIL (\texttt{google/muril-base-cased})
+                    \item \textbf{OCR:} EasyOCR for Bengali text extraction
+                    \item \textbf{Fusion:} Cross-attention mechanism
+                \end{itemize}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{block}{Training Setup}
+                \begin{itemize}
+                    \item 5-Fold Cross-Validation
+                    \item Focal Loss ($\gamma = 2$)
+                    \item AdamW optimizer
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.42\textwidth}
+            \begin{tikzpicture}[scale=0.6, transform shape,
+                box/.style={draw, rounded corners, minimum width=2cm, minimum height=0.6cm, align=center, font=\tiny}
+            ]
+                \node[box, fill=blue!20] (img) at (0,0) {Meme Image};
+                \node[box, fill=purple!20] (clip) at (-1.5,-1.5) {CLIP};
+                \node[box, fill=orange!20] (ocr) at (1.5,-1.5) {EasyOCR};
+                \node[box, fill=green!20] (muril) at (1.5,-3) {MuRIL};
+                \node[box, fill=yellow!20] (attn) at (0,-4.5) {Cross-Attention};
+                \node[box, fill=red!20] (out) at (0,-6) {Classification};
+
+                \draw[->, thick] (img) -- (clip);
+                \draw[->, thick] (img) -- (ocr);
+                \draw[->, thick] (ocr) -- (muril);
+                \draw[->, thick] (clip) -- (attn);
+                \draw[->, thick] (muril) -- (attn);
+                \draw[->, thick] (attn) -- (out);
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Failed Approach 1: Why It Failed}
+    \begin{alertblock}{Result: Public F1 = 0.71 (17.6\% worse than final) -- Best was 79\% with freezing}
+    \end{alertblock}
+
+    \vspace{0.2cm}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Problem 1: OCR Quality}
+                \begin{itemize}
+                    \item EasyOCR struggled with meme fonts
+                    \item Compressed, stylized text
+                    \item Bengali script recognition errors
+                \item Watermarks caused overfitting
+                \end{itemize}
+            \end{block}
+            \vspace{0.1cm}
+            \begin{block}{What We Tried}
+                \begin{itemize}
+                    \item Late fusion: 77\% accuracy
+                    \item MultiHead fusion: 72\% (worse!)
+                    \item ResNet50, BanglaBERT variants
+                    \item Freezing CLIP: improved to 79\%
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Problem 2: Feature Fusion}
+                \begin{itemize}
+                    \item Manual fusion less effective
+                    \item Lost contextual relationships
+                    \item CLIP not trained on Bengali
+                    \item Hit performance ceiling at 80\%
+                \end{itemize}
+            \end{block}
+            \vspace{0.1cm}
+            \begin{exampleblock}{Lesson Learned}
+                VLMs with native OCR eliminate separate pipelines \& achieve higher accuracy
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- FAILED APPROACH 2: RAG + FAISS ---
+\begin{frame}{Failed Approach 2: Agentic RAG System}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \begin{block}{Architecture}
+                \textbf{Components:}
+                \begin{itemize}
+                    \item \textbf{Embeddings:} BanglaBERT for text encoding
+                    \item \textbf{Index:} FAISS similarity search
+                    \item \textbf{Retrieval:} Top-K similar training memes
+                    \item \textbf{Classification:} Based on retrieved labels
+                \end{itemize}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{block}{Pipeline}
+                \begin{enumerate}
+                    \item Extract text via Bengali OCR
+                    \item Build FAISS index from training set
+                    \item Retrieve similar examples
+                    \item Classify based on majority vote
+                \end{enumerate}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.42\textwidth}
+            \begin{tikzpicture}[scale=0.6, transform shape,
+                box/.style={draw, rounded corners, minimum width=2cm, minimum height=0.6cm, align=center, font=\tiny}
+            ]
+                \node[box, fill=blue!20] (test) at (0,0) {Test Meme};
+                \node[box, fill=orange!20] (ocr) at (0,-1.5) {OCR};
+                \node[box, fill=purple!20] (bert) at (0,-3) {BanglaBERT};
+                \node[box, fill=green!20] (faiss) at (0,-4.5) {FAISS Search};
+                \node[box, fill=yellow!20] (train) at (3,-4.5) {Training Index};
+                \node[box, fill=red!20] (out) at (0,-6) {Classification};
+
+                \draw[->, thick] (test) -- (ocr);
+                \draw[->, thick] (ocr) -- (bert);
+                \draw[->, thick] (bert) -- (faiss);
+                \draw[->, thick] (train) -- (faiss);
+                \draw[->, thick] (faiss) -- (out);
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Failed Approach 2: Why It Failed}
+    \begin{alertblock}{Result: Unreliable predictions, abandoned approach}
+    \end{alertblock}
+
+    \vspace{0.3cm}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Problem 1: Distribution Shift}
+                \begin{itemize}
+                    \item Test memes visually different from training
+                    \item Retrieved examples often irrelevant
+                    \item Embedding similarity didn't capture semantic meaning
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Problem 2: OCR Dependency}
+                \begin{itemize}
+                    \item Same OCR issues as Approach 1
+                    \item Text-based embeddings missed visual context
+                    \item Bengali text extraction unreliable
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.3cm}
+    \begin{exampleblock}{Lesson Learned}
+        Zero-shot VLM generalization is better than retrieval-based approaches for domain shift
+    \end{exampleblock}
+\end{frame}
+
+% --- FAILED APPROACH 3: Llama + Other Experiments ---
+\begin{frame}{Failed Approach 3: Llama \& Additional Experiments}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Llama-3.2-11B-Vision}
+                \textbf{Critical Issue: Safety Filters}
+                \begin{itemize}
+                    \item Blocked 60\%+ of political content
+                    \item Response: \textit{"I cannot assist..."}
+                    \item Even ``research tool'' prompts failed
+                    \item \textbf{Why Failed:} Over-tuned safety training blocks legitimate political analysis
+                \end{itemize}
+            \end{alertblock}
+            \vspace{0.2cm}
+            \begin{alertblock}{Facial Enhancement (GFPGAN)}
+                \textbf{Low-res to High-res}
+                \begin{itemize}
+                    \item Tested for face quality improvement
+                    \item \textbf{Why Failed:} Qwen's OCR already handles it; unnecessary complexity
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Face Detection Experiments}
+                \textbf{RetinaFace + ArcFace}
+                \begin{itemize}
+                    \item Generated embeddings (0.7 threshold)
+                    \item Eventually settled on MTCNN + FaceNet
+                    \item \textbf{Why Changed:} MTCNN 5× faster with better blur tolerance
+                \end{itemize}
+            \end{alertblock}
+            \vspace{0.2cm}
+            \begin{exampleblock}{Lessons Learned}
+                \begin{itemize}
+                    \item Avoid safety-tuned models for political tasks
+                    \item VLMs handle enhancement internally
+                    \item Speed matters for competition
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SECTION 3: WINNING APPROACH
+% ============================================================================
+\section{Winning Approach}
+
+\begin{frame}{The Breakthrough: Vision-Language Models}
+    \begin{center}
+        \Large\textbf{Key Discovery: VLMs Have Native Multilingual OCR!}
+    \end{center}
+
+    \vspace{0.5cm}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Traditional Pipeline Issues}
+                \begin{enumerate}
+                    \item Extract text via OCR \textcolor{warningred}{(errors)}
+                    \item Analyze image separately
+                    \item Combine features manually
+                    \item Train classifier
+                \end{enumerate}
+            \end{alertblock}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{VLM Advantages}
+                \begin{enumerate}
+                    \item End-to-end understanding
+                    \item Native OCR capability
+                    \item Contextual reasoning
+                    \item Zero-shot classification
+                \end{enumerate}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Why VLMs Work Better}
+    \begin{center}
+        \begin{tikzpicture}[scale=0.8, transform shape]
+            \node[draw, rounded corners, fill=blue!20, minimum width=3cm, minimum height=0.8cm] (img) at (0,0) {Meme Image};
+            \node[draw, rounded corners, fill=purple!20, minimum width=3cm, minimum height=0.8cm] (vit) at (0,-2) {Vision Encoder (ViT)};
+            \node[draw, rounded corners, fill=orange!20, minimum width=3cm, minimum height=0.8cm] (llm) at (0,-4) {Language Model (LLM)};
+            \node[draw, rounded corners, fill=green!20, minimum width=3cm, minimum height=0.8cm] (out) at (0,-6) {Classification};
+
+            \draw[->, thick] (img) -- (vit);
+            \draw[->, thick] (vit) -- (llm);
+            \draw[->, thick] (llm) -- (out);
+
+            \node[right=1cm of vit, text width=5cm, font=\small] {
+                \textbf{Visual Features:}\\
+                $\bullet$ Image understanding\\
+                $\bullet$ Native text reading\\
+                $\bullet$ Object recognition
+            };
+
+            \node[right=1cm of llm, text width=5cm, font=\small] {
+                \textbf{Language Reasoning:}\\
+                $\bullet$ Context understanding\\
+                $\bullet$ Bengali comprehension\\
+                $\bullet$ Cultural knowledge
+            };
+        \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Model Selection: Candidates Evaluated}
+    \begin{table}[]
+        \centering
+        \begin{tabular}{l|l|c|c|c}
+            \toprule
+            \textbf{Model} & \textbf{Quantization} & \textbf{VRAM} & \textbf{Bengali} & \textbf{Selected} \\
+            \midrule
+            \rowcolor{green!15}
+            Qwen3-VL-8B & BF16 & 17GB & Excellent & \checkmark \\
+            Qwen3-VL-32B & BNB-4bit & 18GB & Excellent & Tested \\
+            Gemma-3-12B & BF16 & 24GB & Good & Tested \\
+            Gemma-3-27B & BNB-4bit & 16GB & Good & Tested \\
+            Llama-3.2-11B & BNB-4bit & 12GB & Good & \textcolor{warningred}{Blocked} \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \vspace{0.3cm}
+    \begin{block}{Selection Criteria}
+        \begin{itemize}
+            \item Bengali text understanding capability
+            \item Fits within Kaggle T4 GPU memory (16GB)
+            \item No aggressive safety filters for political content
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Winner: Qwen3-VL-8B-Instruct}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \begin{block}{Model Specifications}
+                \begin{itemize}
+                    \item \textbf{HuggingFace:} \texttt{Qwen/Qwen3-VL-8B-Instruct}
+                    \item \textbf{Parameters:} 8 Billion
+                    \item \textbf{Precision:} BF16 (full)
+                    \item \textbf{VRAM Usage:} $\sim$17GB
+                    \item \textbf{Bengali Support:} Excellent
+                \end{itemize}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{exampleblock}{Key Advantage}
+                \textbf{BF16 precision on smaller model outperformed 4-bit quantized larger models!}
+            \end{exampleblock}
+        \end{column}
+
+        \begin{column}{0.42\textwidth}
+            \centering
+            \includegraphics[width=0.8\textwidth]{images/qwen_3_vl.png}
+
+            \vspace{0.5cm}
+            \includegraphics[width=\textwidth]{images/quantization_impact.png}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SECTION 4: SYSTEM ARCHITECTURE
+% ============================================================================
+\section{System Architecture}
+
+\begin{frame}{High-Level Architecture Overview}
+    \begin{center}
+        \begin{tikzpicture}[
+            node distance=0.6cm,
+            box/.style={draw, rounded corners, minimum width=2cm, minimum height=0.6cm, align=center, font=\small, drop shadow},
+            arrow/.style={->, thick, >=stealth},
+            darrow/.style={->, thick, >=stealth, dashed}
+        ]
+            % Input
+            \node[box, fill=blue!30, minimum width=2.2cm] (input) at (0,0) {\faImage\ Meme\\Image};
+
+            % Detection Branch - Upper
+            \node[box, fill=orange!30] (face) at (3.5, 1.2) {\faUser\ Politician\\Detection};
+
+            % Detection Branch - Lower
+            \node[box, fill=yellow!40] (symbol) at (3.5, -1.2) {\faFlag\ Symbol\\Detection};
+
+            % JSON Aggregation
+            \node[box, fill=gray!30] (json) at (7, 0) {\faCode\ JSON\\Hints};
+
+            % VLM
+            \node[box, fill=qwenpurple!40, minimum width=2.5cm] (vlm) at (10.5, 0) {Qwen3-VL-8B};
+
+            % Output
+            \node[box, fill=successgreen!40, minimum width=2.2cm] (output) at (14, 0) {Political/\\NonPolitical};
+
+            % Arrows
+            \draw[arrow] (input) -- ++(1.3,0) |- (face);
+            \draw[arrow] (input) -- ++(1.3,0) |- (symbol);
+            \draw[arrow] (face) -- (json);
+            \draw[arrow] (symbol) -- (json);
+            \draw[arrow, line width=1.5pt, blue!60] (input) -- (vlm);
+            \draw[darrow, orange!70] (json) -- node[above, font=\tiny] {hints} (vlm);
+            \draw[arrow, line width=1.5pt] (vlm) -- (output);
+        \end{tikzpicture}
+    \end{center}
+
+    \vspace{0.3cm}
+    \begin{block}{Key Innovation}
+        Detection modules provide \textbf{contextual hints} to VLM, compensating for identity recognition weakness
+    \end{block}
+\end{frame}
+
+\begin{frame}{Three-Level Detection Pipeline}
+    \begin{center}
+        \begin{tikzpicture}[
+            box/.style={draw, rounded corners, minimum width=3cm, minimum height=1cm, align=center},
+            arrow/.style={->, thick, >=stealth}
+        ]
+            \node[box, fill=blue!20] (l1) at (0,0) {\textbf{Level 1}\\Basic VLM\\F1 = 0.869};
+            \node[box, fill=orange!20] (l2) at (5,0) {\textbf{Level 2}\\+ Politician\\F1 = 0.936};
+            \node[box, fill=green!20] (l3) at (10,0) {\textbf{Level 3}\\+ Symbol\\F1 = 0.947};
+
+            \draw[arrow] (l1) -- node[above] {\textcolor{successgreen}{+6.69\%}} (l2);
+            \draw[arrow] (l2) -- node[above] {\textcolor{successgreen}{+1.10\%}} (l3);
+        \end{tikzpicture}
+    \end{center}
+
+    \vspace{0.5cm}
+    \begin{block}{Progressive Improvement}
+        Each detection module adds valuable context that improves classification accuracy
+    \end{block}
+\end{frame}
+
+% --- POLITICIAN DETECTION ARCHITECTURE ---
+\begin{frame}{Module 1: Politician Detection -- Architecture}
+    \begin{center}
+        \begin{tikzpicture}[
+            node distance=0.5cm,
+            box/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.7cm, align=center, font=\small},
+            arrow/.style={->, thick, >=stealth}
+        ]
+            \node[box, fill=blue!20] (input) at (0,0) {Meme Image};
+            \node[box, fill=orange!20] (prep) at (3,0) {Preprocessing};
+            \node[box, fill=purple!20] (mtcnn) at (6,0) {MTCNN};
+            \node[box, fill=green!20] (facenet) at (9,0) {FaceNet};
+            \node[box, fill=yellow!20] (match) at (12,0) {DB Match};
+            \node[box, fill=red!20] (json) at (15,0) {JSON};
+
+            \node[box, fill=gray!20] (db) at (12,1.5) {Politician DB\\250+ images};
+
+            \draw[arrow] (input) -- (prep);
+            \draw[arrow] (prep) -- (mtcnn);
+            \draw[arrow] (mtcnn) -- (facenet);
+            \draw[arrow] (facenet) -- (match);
+            \draw[arrow] (match) -- (json);
+            \draw[arrow] (db) -- (match);
+        \end{tikzpicture}
+    \end{center}
+
+    \vspace{0.3cm}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Pipeline Steps}
+                \begin{enumerate}
+                    \item Smart Preprocessing
+                    \item Face Detection (MTCNN)
+                    \item Face Recognition (FaceNet)
+                    \item Database Matching
+                \end{enumerate}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Output}
+                JSON with detected politicians and confidence scores
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Module 1: Smart Preprocessing Pipeline}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Step 1: Resolution Check}
+                \begin{itemize}
+                    \item Check image width
+                    \item Bicubic upscaling if $<$ 640px
+                    \item RGB conversion (BGR $\rightarrow$ RGB)
+                \end{itemize}
+            \end{block}
+            \vspace{0.15cm}
+            \begin{block}{Step 2: Quality Enhancement}
+                \begin{itemize}
+                    \item Blur detection (Laplacian $<$ 500)
+                    \item Unsharp mask ($\sigma = 2$)
+                    \item FastNlMeans denoising
+                    \item CLAHE (clip=2.0)
+                \end{itemize}
+            \end{block}
+            \vspace{0.15cm}
+            \begin{block}{Step 3: Augmentation (DB Only)}
+                \begin{itemize}
+                    \item Brightness variations
+                    \item Rotations \& horizontal flips
+                    \item Contrast adjustments
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{images/political_person_detection_1.png}
+            \vspace{0.3cm}
+            \begin{exampleblock}{Impact}
+                Preprocessing crucial for low-quality memes common in social media
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Module 1: Face Detection with MTCNN}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Why MTCNN?}
+                \begin{table}[]
+                    \centering
+                    \small
+                    \begin{tabular}{l|c|c}
+                        \toprule
+                        \textbf{Metric} & \textbf{MTCNN} & \textbf{RetinaFace} \\
+                        \midrule
+                        Speed & 150ms & 800ms \\
+                        Blur Tolerance & High & Medium \\
+                        GPU Required & No & Yes \\
+                        Min Face Size & 20px & 40px \\
+                        \bottomrule
+                    \end{tabular}
+                \end{table}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{exampleblock}{Decision}
+                MTCNN is \textbf{5$\times$ faster} with better blur tolerance -- ideal for memes
+            \end{exampleblock}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{images/political_person_detection_2.png}
+
+            \vspace{0.2cm}
+            \small Multiple face detection example
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Module 1: Face Recognition \& Matching}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{FaceNet Configuration}
+                \begin{itemize}
+                    \item \textbf{Model:} InceptionResnetV1
+                    \item \textbf{Pre-trained:} VGGFace2
+                    \item \textbf{Embedding:} 512-dim vectors
+                    \item \textbf{Input:} 160×160 cropped faces
+                \end{itemize}
+            \end{block}
+            \vspace{0.15cm}
+            \begin{block}{Database Matching}
+                \begin{itemize}
+                    \item \textbf{Metric:} Cosine similarity
+                    \item \textbf{Threshold:} $\tau = 0.3$ (later tuned to 0.6-0.7)
+                    \item Compare against all stored embeddings
+                    \item Best match if similarity $>$ threshold
+                \end{itemize}
+            \end{block}
+            \vspace{0.15cm}
+            \begin{block}{Verdict}
+                \begin{itemize}
+                    \item Above threshold $\rightarrow$ \textcolor{successgreen}{Politician name}
+                    \item Below threshold $\rightarrow$ \textcolor{warningred}{"Unknown"}
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{images/political_person_detection_3.png}
+            \vspace{0.2cm}
+            \small Green = Recognized | Red = Unknown
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Module 1: Politician Database}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Database Statistics}
+                \begin{itemize}
+                    \item \textbf{Total Images:} 250+
+                    \item \textbf{Politicians:} 10+
+                    \item \textbf{Source:} Kaggle dataset
+                    \item \textbf{Augmentation:} Brightness, rotation, flip
+                \end{itemize}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{block}{Covered Politicians}
+                Sheikh Hasina, Tareq Rahman, Dr. Muhammad Yunus, Narendra Modi, Asif Nazrul, Mirza Fakrul Islam, Khaleda Zia, and more...
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{table}[]
+                \centering
+                \small
+                \begin{tabular}{l|c}
+                    \toprule
+                    \textbf{Politician} & \textbf{Test Detections} \\
+                    \midrule
+                    Sheikh Hasina & 15 \\
+                    Tareq Rahman & 6 \\
+                    Dr. Muhammad Yunus & 5 \\
+                    Narendra Modi & 5 \\
+                    Asif Nazrul & 5 \\
+                    Others & 38 \\
+                    \midrule
+                    \textbf{Total} & \textbf{74 images} \\
+                    \bottomrule
+                \end{tabular}
+            \end{table}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- SYMBOL DETECTION ARCHITECTURE ---
+\begin{frame}{Module 2: Symbol Detection with Qwen3-VL}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Architecture}
+                \textbf{Model:} Qwen3-VL-8B (same VLM!)
+                \begin{itemize}
+                    \item Multi-image input capability
+                    \item Visual grounding with bounding boxes
+                    \item Reference-based detection
+                \end{itemize}
+            \end{block}
+            \vspace{0.15cm}
+            \begin{block}{Preprocessing \& Enhancement}
+                \textbf{Reference Symbols:}
+                \begin{itemize}
+                    \item Simple background removal (threshold=240)
+                    \item Contrast (+30\%), Sharpness (+50\%)
+                    \item Color saturation (+20\%)
+                    \item Resize to 256×256
+                \end{itemize}
+                \textbf{Test Images:}
+                \begin{itemize}
+                    \item Lighter enhancement (preserve context)
+                    \item Contrast (+20\%), Sharpness (+20\%)
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Detection Process}
+                \begin{enumerate}
+                    \item Load reference symbol (e.g., Awami League boat)
+                    \item Preprocess: remove white background
+                    \item Send [Ref Symbol, Test Meme] to VLM
+                    \item VLM checks if symbol appears in meme
+                    \item Returns JSON with found/not found + bbox
+                \end{enumerate}
+            \end{block}
+            \vspace{0.15cm}
+            \begin{exampleblock}{Adaptive Resolution}
+                \begin{itemize}
+                    \item 7 levels: 2048px down to 512px
+                    \item Auto-reduce on OOM errors
+                    \item Ensures robust detection
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Module 2: Symbol Database \& Detection Results}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Party Symbols (7 types)}
+                \begin{itemize}
+                    \item \textbf{Awami League} -- Boat
+                    \item \textbf{BNP} -- Sheaf of Paddy
+                    \item \textbf{Jatiya Party} -- Plough
+                    \item \textbf{Jamaat-e-Islami} -- Scales
+                    \item \textbf{Chatra League} -- Student wing
+                    \item \textbf{Chhatra Shibir} -- Student wing
+                    \item \textbf{NCP} -- National symbol
+                \end{itemize}
+            \end{block}
+            \vspace{0.15cm}
+            \begin{block}{One-by-One Detection}
+                \begin{itemize}
+                    \item Check each symbol separately
+                    \item Avoids OOM with multi-image input
+                    \item Better accuracy per symbol
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \includegraphics[width=\textwidth]{images/political_symbol_detection_1.png}
+            \vspace{0.1cm}
+            \includegraphics[width=\textwidth]{images/political_symbol_detection_2.png}
+            \vspace{0.1cm}
+            \small Before/After with bounding boxes
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- VLM INTEGRATION ---
+\begin{frame}{Module 3: VLM Integration}
+    \begin{block}{Prompt Structure}
+        \ttfamily\small
+        You are an expert in Bengali meme analysis.\\
+        Analyze this image and classify as Political or NonPolitical.\\[0.2cm]
+        \textcolor{orange}{[DETECTION HINTS:}\\
+        \textcolor{orange}{- Politicians detected: Sheikh Hasina, Tareq Rahman}\\
+        \textcolor{orange}{- Symbols detected: Awami League boat]}\\[0.2cm]
+        Consider: political figures, party symbols, government references, satire.\\
+        Output JSON: \{"classification": "...", "confidence": "..."\}
+    \end{block}
+
+    \vspace{0.2cm}
+    \begin{exampleblock}{Key Innovation}
+        Detection results injected as \textbf{contextual hints} in the prompt!
+    \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Why Detection Hints Work}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \begin{block}{VLM Strengths}
+                \begin{itemize}
+                    \item Excellent at reasoning about context
+                    \item Strong language understanding
+                    \item Good visual comprehension
+                \end{itemize}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{alertblock}{VLM Weakness}
+                \begin{itemize}
+                    \item Struggles with identity recognition
+                    \item May not know specific politicians
+                    \item Can miss cultural symbols
+                \end{itemize}
+            \end{alertblock}
+
+            \vspace{0.2cm}
+            \begin{exampleblock}{Solution}
+                External detection modules \textbf{compensate} for VLM weaknesses
+            \end{exampleblock}
+        \end{column}
+
+        \begin{column}{0.42\textwidth}
+            \includegraphics[width=\textwidth]{images/politician_impact.png}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SECTION 5: RESULTS
+% ============================================================================
+\section{Results \& Analysis}
+
+\begin{frame}{Progressive Improvement Results}
+    \begin{center}
+        \includegraphics[width=0.75\textwidth]{images/score_progression.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Detailed Results by Level}
+    \begin{table}[]
+        \centering
+        \begin{tabular}{l|c|c|c}
+            \toprule
+            \textbf{Configuration} & \textbf{Public F1} & \textbf{Private F1} & \textbf{Improvement} \\
+            \midrule
+            Level 1: Basic VLM & 0.8690 & 0.7950 & -- \\
+            Level 2: + Politician & 0.9359 & 0.8482 & +6.69\% \\
+            \rowcolor{green!15}
+            \textbf{Level 3: + Symbol} & \textbf{0.9469} & \textbf{0.8570} & \textbf{+7.79\%} \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \vspace{0.3cm}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Politician Detection Impact}
+                \textcolor{successgreen}{\textbf{+6.69\%}} improvement shows identity context is crucial
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Symbol Detection Impact}
+                \textcolor{successgreen}{\textbf{+1.10\%}} additional gain from party symbol recognition
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Model Comparison Results}
+    \begin{center}
+        \includegraphics[width=0.75\textwidth]{images/model_comparison_bar.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Model Comparison: Detailed}
+    \begin{table}[]
+        \centering
+        \begin{tabular}{l|c|c|c|c}
+            \toprule
+            \textbf{Model} & \textbf{Quant.} & \textbf{Pub. F1} & \textbf{Priv. F1} & \textbf{Notes} \\
+            \midrule
+            Gemma-27B & Runtime 4-bit & 0.768 & \textcolor{warningred}{0.748} & Catastrophic loss \\
+            Gemma-12B & BF16 & 0.846 & 0.809 & Good baseline \\
+            Qwen-32B & Pre-quant 4-bit & 0.907 & 0.844 & Reasonable \\
+            \rowcolor{green!15}
+            \textbf{Qwen-8B} & \textbf{BF16} & \textbf{0.947} & \textbf{0.857} & \textbf{BEST} \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \vspace{0.3cm}
+    \begin{alertblock}{Key Insight}
+        \textbf{Smaller model at BF16 precision outperforms larger models at 4-bit quantization!}
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{Quantization Strategy Analysis}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Pre-quantized (Unsloth)}
+                \textbf{Qwen-32B:} Private F1 = 0.8442
+                \begin{itemize}
+                    \item Optimized weight layouts
+                    \item Maintained quality
+                    \item From HuggingFace directly
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Runtime BNB-4bit}
+                \textbf{Gemma-27B:} Private F1 = \textcolor{warningred}{0.7484}
+                \begin{itemize}
+                    \item On-the-fly quantization
+                    \item \textcolor{warningred}{Catastrophic quality loss}
+                    \item BitsAndBytes library
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.3cm}
+    \begin{block}{Conclusion}
+        \textbf{Pre-quantized models} $\gg$ \textbf{Runtime quantization}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Prediction Distribution Analysis}
+    \begin{center}
+        \includegraphics[width=0.75\textwidth]{images/prediction_distribution.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Prediction Distribution: Insights}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{table}[]
+                \centering
+                \begin{tabular}{l|c|c}
+                    \toprule
+                    \textbf{Model} & \textbf{Political} & \textbf{\%} \\
+                    \midrule
+                    \textbf{Qwen-8B} & 154 & \textbf{46.7\%} \\
+                    Qwen-32B & 170 & 51.5\% \\
+                    Gemma-12B & 186 & 56.4\% \\
+                    Gemma-27B & 217 & \textcolor{warningred}{65.8\%} \\
+                    \bottomrule
+                \end{tabular}
+            \end{table}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Observation}
+                \begin{itemize}
+                    \item Qwen-8B: Most balanced
+                    \item Gemma-27B: Extreme political bias
+                    \item Quantization causes bias
+                \end{itemize}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{alertblock}{Bias Issue}
+                Runtime quantization caused Gemma-27B to over-predict ``Political''
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Key Insights Summary}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Insight 1}
+                \textbf{Detection hints $>$ Ensembling}
+
+                Single model with hints (0.857) beats ensemble (0.853)
+            \end{exampleblock}
+
+            \vspace{0.2cm}
+            \begin{exampleblock}{Insight 2}
+                \textbf{BF16 small $>$ 4-bit large}
+
+                Qwen-8B (0.857) $>$ Qwen-32B (0.844)
+            \end{exampleblock}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Insight 3}
+                \textbf{VLMs have native OCR}
+
+                No separate OCR pipeline needed
+            \end{exampleblock}
+
+            \vspace{0.2cm}
+            \begin{exampleblock}{Insight 4}
+                \textbf{Pre-quant $\gg$ Runtime}
+
+                Unsloth (0.844) $\gg$ BNB (0.748)
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SECTION 6: TECHNICAL CHALLENGES
+% ============================================================================
+\section{Technical Challenges}
+
+\begin{frame}{Challenge 1: Out of Memory (OOM) Errors}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Problem}
+                Large images + quantized models caused GPU memory crashes
+            \end{alertblock}
+
+            \vspace{0.2cm}
+            \begin{block}{Root Cause}
+                \begin{itemize}
+                    \item High-resolution meme images
+                    \item VLM memory scaling with image size
+                    \item Kaggle T4 limited to 16GB
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Solution}
+                \textbf{15-level adaptive resolution}
+                \begin{itemize}
+                    \item Start: 2560px
+                    \item End: 384px
+                    \item Automatic downscaling on OOM
+                    \item CUDA cache clearing
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Challenge 2: Kaggle Session Limits}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Problem}
+                \begin{itemize}
+                    \item 12-hour runtime limit
+                    \item 4-6 hour inference time
+                    \item Session crashes possible
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Solution}
+                \textbf{Checkpoint system}
+                \begin{itemize}
+                    \item Save every 5 images
+                    \item JSON with per-image results
+                    \item Resume from last position
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Challenge 3: JSON Parsing Issues}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Problem}
+                VLM outputs sometimes malformed JSON
+            \end{alertblock}
+
+            \vspace{0.2cm}
+            \begin{block}{Examples}
+                \begin{itemize}
+                    \item Missing quotes
+                    \item Extra text before/after JSON
+                    \item Incomplete responses
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Solution}
+                \textbf{Multi-fallback parsing}
+                \begin{enumerate}
+                    \item \texttt{json\_repair} library
+                    \item Regex extraction
+                    \item Default to NonPolitical
+                \end{enumerate}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Challenge 4: Package Conflicts}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Problem}
+                vLLM, Unsloth, Transformers version mismatches
+            \end{alertblock}
+
+            \vspace{0.2cm}
+            \begin{block}{Symptoms}
+                \begin{itemize}
+                    \item Import errors
+                    \item Missing functions
+                    \item CUDA conflicts
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Solution}
+                \textbf{Installation order matters}
+                \begin{enumerate}
+                    \item Install Unsloth FIRST
+                    \item Pin transformers $\geq$ 4.51.0
+                    \item Restart runtime after install
+                \end{enumerate}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SECTION 7: TEST LABEL CONCERNS
+% ============================================================================
+\section{Test Label Concerns}
+
+\begin{frame}{Concern: Political but Labeled NonPolitical}
+    \begin{block}{Flagged Images (17 total)}
+        \small test0001, test0006, test0039, test0080, test0081, test0088, test0104, test0109, test0123, test0145, test0179, test0215, test0225, test0252, test0287, test0319, test0330
+    \end{block}
+
+    \vspace{0.2cm}
+    \begin{columns}[T]
+        \begin{column}{0.24\textwidth}
+            \centering
+            \includegraphics[height=2.8cm,keepaspectratio]{images/concern_test0001.jpg}\\
+            \tiny\textbf{test0001}\\DUCSU Election
+        \end{column}
+        \begin{column}{0.24\textwidth}
+            \centering
+            \includegraphics[height=2.8cm,keepaspectratio]{images/concern_test0006.jpg}\\
+            \tiny\textbf{test0006}\\Sheikh Hasina
+        \end{column}
+        \begin{column}{0.24\textwidth}
+            \centering
+            \includegraphics[height=2.8cm,keepaspectratio]{images/concern_test0080.jpg}\\
+            \tiny\textbf{test0080}\\Govt. Ceremony
+        \end{column}
+        \begin{column}{0.24\textwidth}
+            \centering
+            \includegraphics[height=2.8cm,keepaspectratio]{images/concern_test0319.jpg}\\
+            \tiny\textbf{test0319}\\Khaleda Zia
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Concern: NonPolitical but Labeled Political}
+    \begin{block}{Flagged Images (2 total)}
+        test0178, test0203
+    \end{block}
+
+    \vspace{0.3cm}
+    \begin{columns}[T]
+        \begin{column}{0.45\textwidth}
+            \centering
+            \includegraphics[height=4cm,keepaspectratio]{images/concern_test0178.jpg}\\
+            \small\textbf{test0178}\\
+            General humor meme
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \centering
+            \includegraphics[height=4cm,keepaspectratio]{images/concern_test0203.jpg}\\
+            \small\textbf{test0203}\\
+            Social commentary (not political)
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Labeling Subjectivity \& Score Impact}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Subjective Boundary}
+                \begin{itemize}
+                    \item Political vs Social?
+                    \item Student elections -- political?
+                    \item Politicians in non-political context?
+                \end{itemize}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{alertblock}{Potential Impact}
+                19 flagged images = \textbf{5.8\%} of test set
+
+                Relabeling could significantly affect scores
+            \end{alertblock}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Our Request}
+                \begin{enumerate}
+                    \item Review flagged images
+                    \item Clarify labeling criteria
+                    \item Consider political vs social distinction
+                \end{enumerate}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SECTION 8: FUTURE WORK
+% ============================================================================
+\section{Future Work}
+
+\begin{frame}{Short-term Improvements}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Model Improvements}
+                \begin{itemize}
+                    \item Fine-tune VLM on Bengali memes
+                    \item Expand politician database
+                    \item Add more party symbols
+                    \item Confidence calibration
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Infrastructure}
+                \begin{itemize}
+                    \item Deploy on A100 GPUs
+                    \item Full precision for large models
+                    \item API endpoint for real-time use
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Research Directions}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Extensions}
+                \begin{itemize}
+                    \item Multi-class: Religion, Gender, Neutral
+                    \item Explainability: Attention maps
+                    \item Temporal analysis: Election trends
+                    \item Cross-lingual: Hindi, Tamil
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Applications}
+                \begin{itemize}
+                    \item Misinformation detection
+                    \item Election monitoring
+                    \item Content moderation
+                    \item Academic research
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SECTION 9: CONCLUSION
+% ============================================================================
+\section{Conclusion}
+
+\begin{frame}{Summary}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \begin{block}{Achievements}
+                \begin{itemize}
+                    \item \textbf{Public F1:} 0.9469
+                    \item \textbf{Private F1:} 0.8570
+                    \item \textbf{Improvement:} +7.79\%
+                \end{itemize}
+            \end{block}
+
+            \vspace{0.2cm}
+            \begin{block}{Key Learnings}
+                \begin{enumerate}
+                    \item VLMs have native Bengali OCR
+                    \item BF16 small $>$ 4-bit large
+                    \item Detection hints $>$ Ensembling
+                    \item Pre-quantized $\gg$ Runtime quant.
+                \end{enumerate}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.42\textwidth}
+            \begin{center}
+                \begin{tikzpicture}
+                    \node[draw, circle, fill=successgreen!40, minimum size=2cm, font=\Large] {\textbf{0.947}};
+                    \node[below=0.1cm] at (0,-1) {\small Public F1};
+                \end{tikzpicture}
+            \end{center}
+
+            \vspace{0.2cm}
+            \begin{block}{Best Config}
+                \centering
+                Qwen3-VL-8B (BF16)\\
+                + Politician + Symbol\\
+                on Free Kaggle GPUs
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% THANK YOU
+% ----------------------------------------------------------------------------
+\begin{frame}[plain]
+    \begin{center}
+        \vspace{1cm}
+        {\Huge\textbf{Thank You!}}
+
+        \vspace{0.5cm}
+        {\Large Questions?}
+
+        \vspace{0.8cm}
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=deepblue!10, inner sep=12pt] {
+                \begin{tabular}{cl}
+                    \faGithub & \texttt{github.com/dipit099/Cuet\_PoliMemeDecode} \\[0.15cm]
+                    \faDatabase & \texttt{kaggle.com/datasets/raihanrsd/political-db} \\[0.15cm]
+                    \faDatabase & \texttt{kaggle.com/datasets/dipit099/political-symbols}
+                \end{tabular}
+            };
+        \end{tikzpicture}
+
+        \vspace{0.5cm}
+        {\large\textbf{Team HackFleet} | CUET CSE Fest 2025}
+    \end{center}
+\end{frame}
+
+\end{document}
